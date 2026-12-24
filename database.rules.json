@@ -1,0 +1,625 @@
+{
+  "rules": {
+    "projects": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "tasks": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "nexus": {
+      "people": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['name','company','role'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+          },
+          "company": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+          },
+          "role": {
+            ".validate": "newData.val() === 'investor' || newData.val() === 'entrepreneur'"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "private": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          "seen": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "twoStep": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 64"
+          },
+          "sessions": {
+            "$device": {
+              "name": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+              },
+              "at": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "home": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "meetings": {
+            "$id": {
+              ".write": "auth != null && (data.exists() ? (data.child('from').val() === auth.uid || data.child('to').val() === auth.uid) : (newData.child('from').val() === auth.uid && (newData.child('to').val() === $uid || $uid === auth.uid)))",
+              ".validate": "newData.hasChildren(['title','from','to','start','end','status']) && (!data.exists() || (newData.child('from').val() === data.child('from').val() && newData.child('to').val() === data.child('to').val()))",
+              "title": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+              },
+              "from": {
+                ".validate": "newData.isString()"
+              },
+              "to": {
+                ".validate": "newData.isString() && root.child('nexus/people').hasChild(newData.val())"
+              },
+              "start": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "end": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "status": {
+                ".validate": "newData.val() === 'pending' || newData.val() === data.val() || (newData.val() === 'confirmed' && newData.parent().child('to').val() === auth.uid) || (newData.val() === 'declined' && newData.parent().child('to').val() === auth.uid)"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "documents": {
+            "$id": {
+              ".write": "auth != null && (data.exists() ? data.child('parties').hasChild(auth.uid) : (newData.child('owner').val() === auth.uid && newData.child('parties').hasChild($uid)))",
+              ".validate": "newData.hasChildren(['name','owner','parties','status','date']) && (!data.exists() || newData.child('owner').val() === data.child('owner').val())",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+              },
+              "owner": {
+                ".validate": "newData.isString()"
+              },
+              "size": {
+                ".validate": "newData.isNumber()"
+              },
+              "date": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "status": {
+                ".validate": "newData.val() === 'draft' || newData.val() === 'review' || newData.val() === 'signed'"
+              },
+              "parties": {
+                "$person": {
+                  ".validate": "newData.val() === true"
+                }
+              },
+              "signatures": {
+                "$person": {
+                  ".validate": "($person === auth.uid || (newData.child('mark').val() === data.child('mark').val() && newData.child('at').val() === data.child('at').val())) && newData.parent().parent().child('parties').hasChild($person) && newData.hasChildren(['mark','at'])",
+                  "mark": {
+                    ".validate": "newData.val() === 'typed' || (newData.isString() && newData.val().length < 200000 && newData.val().beginsWith('data:image/png;base64,'))"
+                  },
+                  "at": {
+                    ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                }
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "payments": {
+            "$id": {
+              ".write": "auth != null && !data.exists() && ((newData.child('from').val() === auth.uid && ($uid === auth.uid || newData.child('to').val() === $uid)) || (newData.child('from').val() === 'bank' && newData.child('to').val() === auth.uid && $uid === auth.uid))",
+              ".validate": "newData.hasChildren(['from','to','amount','date','status'])",
+              "from": {
+                ".validate": "newData.isString()"
+              },
+              "to": {
+                ".validate": "newData.isString() && newData.val() !== newData.parent().child('from').val()"
+              },
+              "amount": {
+                ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 1000000000"
+              },
+              "date": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "status": {
+                ".validate": "newData.val() === 'completed'"
+              },
+              "note": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "activity": {
+            "$id": {
+              ".write": "auth != null && !data.exists() && newData.child('by').val() === auth.uid",
+              ".validate": "newData.hasChildren(['by','type','text','at'])",
+              "by": {
+                ".validate": "newData.isString()"
+              },
+              "type": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+              },
+              "text": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+              },
+              "at": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      },
+      "files": {
+        "$id": {
+          ".read": "auth != null && data.child('parties').hasChild(auth.uid)",
+          ".write": "auth != null && (data.exists() ? data.child('owner').val() === auth.uid : newData.child('owner').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['owner','parties','data'])",
+          "owner": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "data": {
+            ".validate": "newData.isString() && newData.val().length <= 4200000"
+          },
+          "parties": {
+            "$person": {
+              ".validate": "newData.val() === true"
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "rounds": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['stage','sector','goal'])",
+          "stage": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+          },
+          "sector": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+          },
+          "goal": {
+            ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 1000000000"
+          },
+          "about": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "raised": {
+        ".read": "auth != null",
+        "$uid": {
+          "$payment": {
+            ".write": "auth != null && !data.exists() && newData.child('by').val() === auth.uid",
+            ".validate": "newData.hasChildren(['by','amount']) && newData.child('amount').val() === newData.parent().parent().parent().child('home').child($uid).child('payments').child($payment).child('amount').val()"
+          }
+        }
+      },
+      "online": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.val() === true"
+        }
+      },
+      "ringing": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && (auth.uid === $uid ? !newData.exists() : (newData.exists() ? (newData.child('from').val() === auth.uid && (!data.exists() || data.child('from').val() === auth.uid || data.child('at').val() < now - 60000)) : data.child('from').val() === auth.uid))",
+          ".validate": "newData.hasChildren(['id','from','at'])"
+        }
+      },
+      "calls": {
+        "$id": {
+          ".read": "auth != null && (data.child('from').val() === auth.uid || data.child('to').val() === auth.uid)",
+          ".write": "auth != null && (data.exists() ? (data.child('from').val() === auth.uid || data.child('to').val() === auth.uid) : newData.child('from').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['from','to'])",
+          "from": {
+            ".validate": "!data.exists() || newData.val() === data.val()"
+          },
+          "to": {
+            ".validate": "newData.isString() && (!data.exists() || newData.val() === data.val())"
+          },
+          "offer": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60000"
+          },
+          "answer": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60000"
+          },
+          "end": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "ice": {
+            "$person": {
+              "$candidate": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 2000"
+              }
+            }
+          },
+          "state": {
+            "$person": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "campus": {
+      "settings": {
+        ".read": true,
+        ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && root.child('campus/users').child(auth.uid).child('role').val() === 'admin'",
+        "threshold": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100"
+        },
+        "domain": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "users": {
+        ".read": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active'",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && ((auth.uid === $uid && newData.exists() && (data.child('status').val() === 'active' || (!data.exists() && (!root.child('campus/settings/domain').exists() || auth.token.email.endsWith('@' + root.child('campus/settings/domain').val()))))) || (auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && root.child('campus/users').child(auth.uid).child('role').val() === 'admin' && data.exists() && newData.exists()))",
+          ".validate": "newData.hasChildren(['name','role','status','department','joined'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+          },
+          "department": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+          },
+          "reg": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+          },
+          "about": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 300"
+          },
+          "semester": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 8"
+          },
+          "joined": {
+            ".validate": "newData.val() === data.val() || (!data.exists() && newData.val() <= now + 60000)"
+          },
+          "role": {
+            ".validate": "newData.val() === data.val() || ((newData.val() === 'student' || newData.val() === 'teacher' || newData.val() === 'admin') && root.child('campus/users').child(auth.uid).child('role').val() === 'admin') || (!data.exists() && !data.parent().exists() && (newData.val() === 'student' || newData.val() === 'teacher'))"
+          },
+          "status": {
+            ".validate": "newData.val() === data.val() || ((newData.val() === 'active' || newData.val() === 'pending' || newData.val() === 'blocked') && root.child('campus/users').child(auth.uid).child('role').val() === 'admin') || (!data.parent().exists() && ((newData.val() === 'active' && newData.parent().child('role').val() === 'student') || newData.val() === 'pending'))"
+          },
+          "skills": {
+            "$skill": {
+              ".validate": "$skill.length <= 24 && newData.isNumber() && newData.val() >= 1 && newData.val() <= 4"
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "contacts": {
+        ".read": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && root.child('campus/users').child(auth.uid).child('role').val() === 'admin'",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          "email": {
+            ".validate": "newData.val() === auth.token.email"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "courses": {
+        ".read": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active'",
+        "$id": {
+          ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && root.child('campus/users').child(auth.uid).child('role').val() === 'admin'",
+          ".validate": "newData.hasChildren(['code','name','semester','teacher','deadline'])",
+          "code": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+          },
+          "semester": {
+            ".validate": "newData.isNumber()"
+          },
+          "teacher": {
+            ".validate": "root.child('campus/users').child(newData.val()).child('role').val() === 'teacher'"
+          },
+          "deadline": {
+            ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && data.parent().child('teacher').val() === auth.uid && newData.exists()",
+            ".validate": "newData.isNumber()"
+          },
+          "brief": {
+            ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && data.parent().child('teacher').val() === auth.uid",
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 600"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "projects": {
+        ".read": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active'",
+        "$id": {
+          ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && (root.child('campus/users').child(auth.uid).child('role').val() === 'admin' && data.exists() || (data.exists() ? data.child('owner').val() === auth.uid && (newData.exists() || !root.child('campus/flags').hasChild($id)) && data.child('status').val() !== 'approved' && data.child('status').val() !== 'rejected' : root.child('campus/users').child(auth.uid).child('role').val() === 'student' && newData.child('owner').val() === auth.uid))",
+          ".validate": "newData.hasChildren(['title','summary','course','owner','status','submitted','created','version','semester']) && (newData.child('owner').val() !== auth.uid || newData.child('submitted').val() === data.child('submitted').val() || root.child('campus/courses').child(newData.child('course').val()).child('deadline').val() > now)",
+          "title": {
+            ".validate": "(newData.isString() && newData.val().length >= 5 && newData.val().length <= 90) && (newData.val() === data.val() || newData.parent().child('owner').val() === auth.uid)"
+          },
+          "summary": {
+            ".validate": "(newData.isString() && newData.val().length >= 10 && newData.val().length <= 300) && (newData.val() === data.val() || newData.parent().child('owner').val() === auth.uid)"
+          },
+          "course": {
+            ".validate": "newData.val() === data.val() || !data.exists()"
+          },
+          "owner": {
+            ".validate": "newData.val() === data.val() || !data.exists()"
+          },
+          "submitted": {
+            ".validate": "newData.val() === data.val() || (newData.isNumber() && newData.val() <= now + 60000 && newData.val() >= now - 600000)"
+          },
+          "created": {
+            ".validate": "newData.val() === data.val() || (!data.exists() && newData.val() === newData.parent().child('submitted').val())"
+          },
+          "version": {
+            ".validate": "newData.val() === data.val() || (!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1)"
+          },
+          "semester": {
+            ".validate": "newData.isNumber()"
+          },
+          "status": {
+            ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && data.exists() && newData.exists() && root.child('campus/courses').child(data.parent().child('course').val()).child('teacher').val() === auth.uid",
+            ".validate": "newData.val() === data.val() || (newData.parent().child('owner').val() === auth.uid ? (newData.val() === 'submitted' || newData.val() === 'topic') : (newData.val() === 'approved' || newData.val() === 'changes' || newData.val() === 'rejected' || newData.val() === 'topic-approved'))"
+          },
+          "tags": {
+            "$n": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+            }
+          },
+          "file": {
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+            },
+            "size": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "files": {
+        "$id": {
+          ".read": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && (root.child('campus/projects').child($id).child('owner').val() === auth.uid || root.child('campus/users').child(auth.uid).child('role').val() === 'admin' || root.child('campus/courses').child(root.child('campus/projects').child($id).child('course').val()).child('teacher').val() === auth.uid)",
+          ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && (((root.child('campus/projects').child($id).child('owner').val() === auth.uid) || !root.child('campus/projects').child($id).exists()) && newData.parent().parent().child('projects').child($id).child('owner').val() === auth.uid && root.child('campus/projects').child($id).child('status').val() !== 'approved' || (!newData.parent().parent().child('projects').hasChild($id) && (root.child('campus/projects').child($id).child('owner').val() === auth.uid || root.child('campus/users').child(auth.uid).child('role').val() === 'admin')))",
+          "data": {
+            ".validate": "newData.isString() && newData.val().length <= 2900000 && newData.val().beginsWith('data:')"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "texts": {
+        "$id": {
+          ".read": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && root.child('campus/users').child(auth.uid).child('role').val() !== 'student' || (auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && root.child('campus/projects').child($id).child('owner').val() === auth.uid)",
+          ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && (((root.child('campus/projects').child($id).child('owner').val() === auth.uid) || !root.child('campus/projects').child($id).exists()) && newData.parent().parent().child('projects').child($id).child('owner').val() === auth.uid && root.child('campus/projects').child($id).child('status').val() !== 'approved' || (!newData.parent().parent().child('projects').hasChild($id) && (root.child('campus/projects').child($id).child('owner').val() === auth.uid || root.child('campus/users').child(auth.uid).child('role').val() === 'admin')))",
+          ".validate": "newData.isString() && newData.val().length <= 200000"
+        }
+      },
+      "prints": {
+        ".read": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active'",
+        "$id": {
+          ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && (((root.child('campus/projects').child($id).child('owner').val() === auth.uid) || !root.child('campus/projects').child($id).exists()) && newData.parent().parent().child('projects').child($id).child('owner').val() === auth.uid && root.child('campus/projects').child($id).child('status').val() !== 'approved' || (!newData.parent().parent().child('projects').hasChild($id) && (root.child('campus/projects').child($id).child('owner').val() === auth.uid || root.child('campus/users').child(auth.uid).child('role').val() === 'admin')))",
+          ".validate": "newData.isString() && newData.val().length <= 60000"
+        }
+      },
+      "checks": {
+        ".read": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && root.child('campus/users').child(auth.uid).child('role').val() !== 'student'",
+        "$id": {
+          ".read": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && root.child('campus/projects').child($id).child('owner').val() === auth.uid",
+          ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && (((root.child('campus/projects').child($id).child('owner').val() === auth.uid) || !root.child('campus/projects').child($id).exists()) && newData.parent().parent().child('projects').child($id).child('owner').val() === auth.uid && root.child('campus/projects').child($id).child('status').val() !== 'approved' || (!newData.parent().parent().child('projects').hasChild($id) && (root.child('campus/projects').child($id).child('owner').val() === auth.uid || root.child('campus/users').child(auth.uid).child('role').val() === 'admin'))) || (auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && (root.child('campus/users').child(auth.uid).child('role').val() === 'admin' || root.child('campus/courses').child(root.child('campus/projects').child($id).child('course').val()).child('teacher').val() === auth.uid))",
+          ".validate": "newData.hasChildren(['score','at','by','version'])",
+          "score": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "by": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "version": {
+            ".validate": "newData.isNumber()"
+          },
+          "matches": {
+            "$other": {
+              ".validate": "newData.isNumber()"
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "reviews": {
+        ".read": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && root.child('campus/users').child(auth.uid).child('role').val() !== 'student'",
+        "$id": {
+          ".read": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && root.child('campus/projects').child($id).child('owner').val() === auth.uid",
+          ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && (root.child('campus/users').child(auth.uid).child('role').val() === 'admin' || root.child('campus/courses').child(root.child('campus/projects').child($id).child('course').val()).child('teacher').val() === auth.uid || (root.child('campus/projects').child($id).child('owner').val() === auth.uid && !newData.parent().parent().child('projects').hasChild($id)))",
+          ".validate": "newData.hasChildren(['feedback','by','at'])",
+          "grade": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 2"
+          },
+          "feedback": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1500"
+          },
+          "by": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "flags": {
+        ".read": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && root.child('campus/users').child(auth.uid).child('role').val() !== 'student'",
+        "$id": {
+          ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && (root.child('campus/users').child(auth.uid).child('role').val() === 'admin' || (root.child('campus/projects').child($id).child('owner').val() === auth.uid && !newData.parent().parent().child('projects').hasChild($id)))",
+          ".validate": "newData.hasChildren(['state','by','at','version'])",
+          "state": {
+            ".validate": "newData.val() === 'cleared' || newData.val() === 'confirmed'"
+          },
+          "note": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 300"
+          },
+          "by": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "version": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "help": {
+        ".read": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active'",
+        "$id": {
+          ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && (data.exists() ? data.child('by').val() === auth.uid || (root.child('campus/users').child(auth.uid).child('role').val() === 'admin' && !newData.exists()) : newData.child('by').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['title','body','topic','by','at','status'])",
+          "title": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+          },
+          "body": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 3000"
+          },
+          "topic": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+          },
+          "by": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "status": {
+            ".validate": "newData.val() === 'open' || newData.val() === 'solved'"
+          },
+          "best": {
+            ".validate": "newData.isString()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "answers": {
+        ".read": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active'",
+        "$id": {
+          ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && !newData.exists() && (root.child('campus/help').child($id).child('by').val() === auth.uid || root.child('campus/users').child(auth.uid).child('role').val() === 'admin')",
+          "$answer": {
+            ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && !data.exists() && newData.child('by').val() === auth.uid && root.child('campus/help').hasChild($id)",
+            ".validate": "newData.hasChildren(['by','text','at'])",
+            "by": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 3000"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      },
+      "notices": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$id": {
+            ".write": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && (auth.uid === $uid ? !newData.exists() : !data.exists() && newData.child('by').val() === auth.uid)",
+            ".validate": "newData.hasChildren(['text','link','by','at'])",
+            "text": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+            },
+            "link": {
+              ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().beginsWith('/')"
+            },
+            "by": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

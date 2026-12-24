@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Campus TechHub | One home for semester projects</title>
+    <meta name="description" content="A university portal for semester projects. Students send in their work, a similarity check runs, teachers review and grade, and admins keep an eye on it all." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Campus TechHub" />
+    <meta property="og:description" content="Send in semester projects, check them against earlier work, review and grade them. Try it as a student, a teacher or an admin." />
+    <meta property="og:url" content="https://campus-techhub-wahib.vercel.app/" />
+    <meta property="og:image" content="https://campus-techhub-wahib.vercel.app/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#1d2a44" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      try { document.documentElement.dataset.theme = localStorage.getItem('campus-theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') } catch { document.documentElement.dataset.theme = 'light' }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Campus TechHub needs JavaScript. Turn it on and load the page again.</noscript>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
