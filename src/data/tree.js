@@ -2,12 +2,14 @@
 //   watch(path, onValue, onDenied)  calls back now and after every change, returns a stop function
 //   get(path)                       reads once
 //   update({ path: value })         writes several places at the same time, null deletes
-import { connectDatabaseEmulator, get, getDatabase, onValue, ref, update } from 'firebase/database'
+import { connectDatabaseEmulator, forceWebSockets, get, getDatabase, onValue, ref, update } from 'firebase/database'
 import { app } from './firebase'
 import { sampleData } from './seed'
 
 /* ---- Firebase ---- */
 
+// WebSockets only. The other way in loads scripts from outside, and the Content-Security-Policy refuses those.
+forceWebSockets()
 const db = getDatabase(app)
 if (import.meta.env.VITE_EMULATOR) connectDatabaseEmulator(db, '127.0.0.1', 9000)
 
