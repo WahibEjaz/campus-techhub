@@ -55,7 +55,7 @@ export default function Home() {
           </div>
         </section>
       </main>
-      <footer><div className="wrap"><span>{school ? `The project portal of ${school}` : 'Campus TechHub does not belong to a university yet.'}</span><span>Website by <a href="https://wahibejaz.vercel.app">Wahib Ejaz</a></span></div></footer>
+      <footer><div className="wrap"><span>{school ? `The project portal of ${school}` : 'Campus TechHub does not belong to a university yet.'}</span><span>Website by <a href="https://wahib-ejaz-portfolio.vercel.app">Wahib Ejaz</a></span></div></footer>
     </div>
   )
 }
