@@ -30,6 +30,8 @@ export async function changePassword(current, next) {
 
 const MESSAGES = {
   'auth/invalid-credential': 'The email or password is wrong.',
+  'auth/wrong-password': 'The email or password is wrong.',
+  'auth/user-not-found': 'The email or password is wrong.',
   'auth/invalid-email': 'That email address is not complete.',
   'auth/email-already-in-use': 'There is already an account with this email. Log in instead.',
   'auth/weak-password': 'Use at least 8 characters.',
