@@ -39,5 +39,5 @@ const MESSAGES = {
   'auth/network-request-failed': 'There is no connection. Check your internet and try again.',
 }
 export const explain = error => MESSAGES[error?.code] ?? (/permission/i.test(`${error?.code}${error?.message}`)
-  ? 'The database did not allow that.'
+  ? 'The portal does not take new entries for this account right now. The demo on the first page is always open.'
   : 'Something went wrong. Try again in a moment.')

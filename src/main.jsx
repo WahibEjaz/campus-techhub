@@ -13,3 +13,11 @@ createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </StrictMode>,
 )
+
+// After an update an open tab can ask for a file that is gone. Loading the page again brings the new one.
+window.addEventListener('vite:preloadError', event => {
+  if (sessionStorage.getItem('reloaded') === location.pathname) return
+  event.preventDefault()
+  sessionStorage.setItem('reloaded', location.pathname)
+  location.reload()
+})
