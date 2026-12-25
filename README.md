@@ -4,7 +4,7 @@ A university portal for semester projects. Students send in their work, the port
 
 **Live:** https://campus-techhub-wahib.vercel.app
 
-Open the demo as a student, a teacher or an admin. You do not need an account, and a menu at the top switches between the three.
+The login page has a demo account for a student, a teacher and an admin. It is saved in your own browser and never touches the real portal.
 
 ## Who does what
 
@@ -27,9 +27,17 @@ Only fingerprints are shared for the comparison, never the text. When a teacher 
 
 It finds the same sentences, not the same idea. A person always decides.
 
-## Run it
+## Set it up for a university
 
-You need Node 22 or newer.
+You need Node 22 or newer, and a free Firebase project.
+
+1. In Firebase, turn on login with email and password, and create a Realtime Database.
+2. Put your config in `src/data/firebase.js`.
+3. Publish `database.rules.json` as the database rules.
+4. Create your account on the site. While there is no admin, your account page says what to change in the database to become the first one. After that you manage everyone in the app.
+5. Under Settings, write the name of the university and the email ending. With an ending, people can only join with that email, and they have to click a link in it first.
+6. Approve the teachers and add the courses. Students can start.
+7. In `src/config.js`, change `DEMO` to `false`. The demo account is gone.
 
 ```bash
 npm install
@@ -37,18 +45,12 @@ npm run dev     # http://localhost:5173
 npm test        # tests of the similarity check
 ```
 
-To use your own Firebase project:
-
-1. Turn on Email/Password login and create a Realtime Database.
-2. Put your config in `src/data/firebase.js`.
-3. Publish `database.rules.json` as the database rules.
-4. Create your account in the app, then change `campus/users/<your id>/role` to `admin` in the Firebase console. After that you can manage everyone else in the app.
-
 ## How it is organised
 
 ```
 database.rules.json     who may read and write what
 src/
+  config.js             the demo switch
   data/
     campus.jsx          the data every page uses, and every action
     tree.js             keeps the data in Firebase, or in the browser for the demo
@@ -64,6 +66,6 @@ The pages only call actions such as `sendProject` or `review`. The database rule
 
 ## Background
 
-The final year project of a group of three BSIT students at the Superior University, Lahore, session 2022 to 2026. This is not an official site of the university. The people and projects in the demo are invented.
+It began as the final year project of a group of three BSIT students at the Superior University, Lahore, session 2022 to 2026. It is not an official site of that university. The people and projects in the demo account are invented.
 
 Built with React, Vite, Firebase, PDF.js and Phosphor icons.

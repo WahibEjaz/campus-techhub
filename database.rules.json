@@ -300,6 +300,9 @@
         "domain": {
           ".validate": "newData.isString() && newData.val().length <= 60"
         },
+        "school": {
+          ".validate": "newData.isString() && newData.val().length <= 80"
+        },
         "$other": {
           ".validate": false
         }
@@ -308,7 +311,7 @@
         ".read": "auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active'",
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
-          ".write": "auth != null && ((auth.uid === $uid && newData.exists() && (data.child('status').val() === 'active' || (!data.exists() && (!root.child('campus/settings/domain').exists() || auth.token.email.endsWith('@' + root.child('campus/settings/domain').val()))))) || (auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && root.child('campus/users').child(auth.uid).child('role').val() === 'admin' && data.exists() && newData.exists()))",
+          ".write": "auth != null && ((auth.uid === $uid && newData.exists() && (data.child('status').val() === 'active' || (!data.exists() && (!root.child('campus/settings/domain').exists() || (auth.token.email_verified === true && auth.token.email.toLowerCase().endsWith('@' + root.child('campus/settings/domain').val())))))) || (auth != null && root.child('campus/users').child(auth.uid).child('status').val() === 'active' && root.child('campus/users').child(auth.uid).child('role').val() === 'admin' && data.exists() && newData.exists()))",
           ".validate": "newData.hasChildren(['name','role','status','department','joined'])",
           "name": {
             ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
@@ -622,48 +625,111 @@
       }
     },
     "gym": {
-      "members": {
+      "staff": {
+        ".read": "(auth != null && root.child('gym/staff').child(auth.uid).exists())",
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
-          ".write": "auth != null && auth.uid === $uid",
-          ".validate": "newData.hasChildren(['name','plan','since','until'])",
+          ".write": "(auth != null && root.child('gym/staff').child(auth.uid).child('role').val() === 'owner') && auth.uid !== $uid",
+          ".validate": "newData.hasChildren(['name', 'role'])",
           "name": {
             ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
           },
-          "plan": {
-            ".validate": "newData.val() === 'day' || newData.val() === 'month' || newData.val() === 'quarter' || newData.val() === 'year'"
+          "role": {
+            ".validate": "newData.val() === 'owner' || newData.val() === 'desk'"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "members": {
+        ".read": "(auth != null && root.child('gym/staff').child(auth.uid).exists())",
+        "$uid": {
+          ".read": "(auth != null && auth.uid === $uid)",
+          ".write": "(auth != null && root.child('gym/staff').child(auth.uid).exists()) || ((auth != null && auth.uid === $uid) && !newData.exists())",
+          ".validate": "$uid.length <= 128",
+          "name": {
+            ".write": "(auth != null && auth.uid === $uid)",
+            ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 60"
+          },
+          "phone": {
+            ".write": "(auth != null && auth.uid === $uid)",
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+          },
+          "email": {
+            ".write": "(auth != null && auth.uid === $uid) && newData.val() === auth.token.email",
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
           },
           "since": {
-            ".validate": "newData.isNumber()"
+            ".write": "(auth != null && auth.uid === $uid) && !data.exists()",
+            ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+          },
+          "request": {
+            ".write": "(auth != null && auth.uid === $uid)",
+            ".validate": "newData.hasChildren(['plan', 'at'])",
+            "plan": {
+              ".validate": "newData.isString() && newData.val().matches(/^(day|month|quarter|year)$/)"
+            },
+            "at": {
+              ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "plan": {
+            ".validate": "newData.isString() && newData.val().matches(/^(day|month|quarter|year)$/)"
           },
           "until": {
-            ".validate": "newData.isNumber() && newData.val() <= now + 157680000000"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99999999999999"
           },
-          "bookings": {
-            "$date": {
-              ".validate": "$date.matches(/^[0-9]{8}$/)",
-              "$class": {
-                ".validate": "newData.isNumber()"
+          "paid": {
+            "$id": {
+              ".validate": "newData.hasChildren(['plan', 'amount', 'at', 'method'])",
+              "plan": {
+                ".validate": "newData.isString() && newData.val().matches(/^(day|month|quarter|year)$/)"
+              },
+              "amount": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+              },
+              "at": {
+                ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+              },
+              "method": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "$other": {
+                ".validate": false
               }
             }
           },
           "lifts": {
+            ".write": "(auth != null && auth.uid === $uid)",
             "$id": {
-              ".validate": "newData.hasChildren(['lift','kg','reps','at'])",
+              ".validate": "newData.hasChildren(['lift', 'kg', 'reps', 'at'])",
               "lift": {
                 ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
               },
               "kg": {
-                ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 500"
+                ".validate": "newData.isNumber() && newData.val() >= 0.25 && newData.val() <= 500"
               },
               "reps": {
-                ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 50"
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 50"
               },
               "at": {
                 ".validate": "newData.isNumber()"
               },
               "$other": {
                 ".validate": false
+              }
+            }
+          },
+          "bookings": {
+            "$date": {
+              ".validate": "$date.matches(/^20[0-9]{6}$/)",
+              "$class": {
+                ".write": "(auth != null && auth.uid === $uid) && (newData.exists() ? !data.exists() && data.parent().parent().parent().child('until').val() > now : !newData.parent().parent().parent().parent().parent().child('places').child($date).child($class).child(data.val()).exists())",
+                ".validate": "newData.isString() && newData.val().matches(/^[1-9][0-9]?$/) && newData.parent().parent().parent().parent().parent().child('places').child($date).child($class).child(newData.val()).child('id').val() === $uid"
               }
             }
           },
@@ -675,14 +741,222 @@
       "places": {
         ".read": "auth != null",
         "$date": {
-          ".validate": "$date.matches(/^[0-9]{8}$/)",
+          ".validate": "$date.matches(/^20[0-9]{6}$/)",
           "$class": {
-            ".validate": "$class.matches(/^[a-z]{4,12}-[1-7]-[0-9]{4}$/)",
+            ".validate": "$class.matches(/^[a-z0-9-]{1,40}$/)",
             "$place": {
-              ".write": "auth != null && root.child('gym/members').hasChild(auth.uid) && (data.exists() ? data.val() === auth.uid && !newData.exists() : newData.val() === auth.uid && root.child('gym/members').child(auth.uid).child('until').val() > now && !root.child('gym/members').child(auth.uid).child('bookings').child($date).hasChild($class))",
-              ".validate": "$place.matches(/^([1-9]|1[0-6])$/)"
+              ".write": "(auth != null && root.child('gym/staff').child(auth.uid).exists()) || (auth != null && (newData.exists() ? !data.exists() && newData.child('id').val() === auth.uid && root.child('gym/members').child(auth.uid).child('until').val() > now : data.child('id').val() === auth.uid))",
+              ".validate": "newData.hasChildren(['id','n']) && newData.parent().parent().parent().parent().child('members').child(newData.child('id').val()).child('bookings').child($date).child($class).val() === $place && (!root.child('gym/site/classes').exists() || newData.child('n').val() <= root.child('gym/site/classes').child($class).child('places').val())",
+              "id": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128"
+              },
+              "n": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99 && '' + newData.val() === $place"
+              },
+              "$other": {
+                ".validate": false
+              }
             }
           }
+        }
+      },
+      "came": {
+        ".read": "(auth != null && root.child('gym/staff').child(auth.uid).exists())",
+        ".write": "(auth != null && root.child('gym/staff').child(auth.uid).exists())",
+        "$date": {
+          ".validate": "$date.matches(/^20[0-9]{6}$/)",
+          "$class": {
+            "$uid": {
+              ".validate": "newData.val() === true"
+            }
+          }
+        }
+      },
+      "payments": {
+        ".read": "(auth != null && root.child('gym/staff').child(auth.uid).exists())",
+        "$id": {
+          ".write": "(auth != null && root.child('gym/staff').child(auth.uid).child('role').val() === 'owner') || ((auth != null && root.child('gym/staff').child(auth.uid).exists()) && !data.exists())",
+          ".validate": "newData.hasChildren(['plan', 'amount', 'at', 'method', 'member', 'name', 'by'])",
+          "plan": {
+            ".validate": "newData.isString() && newData.val().matches(/^(day|month|quarter|year)$/)"
+          },
+          "amount": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+          },
+          "method": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "member": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+          },
+          "by": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "site": {
+        ".read": true,
+        ".write": "(auth != null && root.child('gym/staff').child(auth.uid).child('role').val() === 'owner')",
+        "details": {
+          ".validate": "newData.hasChildren(['name', 'hours', 'intro'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "hours": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+          },
+          "intro": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 220"
+          },
+          "note": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
+          },
+          "phone": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 24"
+          },
+          "email": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 120"
+          },
+          "address": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
+          },
+          "map": {
+            ".validate": "newData.isString() && (newData.val() === '' || newData.val().matches(/^https:[^ ]{1,300}$/))"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "plans": {
+          "$plan": {
+            ".validate": "$plan.matches(/^(day|month|quarter|year)$/) && newData.hasChildren(['name','price','days'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+            },
+            "price": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+            },
+            "days": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1100"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 90"
+            },
+            "perks": {
+              "$i": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "coaches": {
+          "none": {
+            ".validate": "newData.val() === true"
+          },
+          "$id": {
+            ".validate": "newData.hasChildren(['name'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+            },
+            "does": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 60"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "classes": {
+          "none": {
+            ".validate": "newData.val() === true"
+          },
+          "$id": {
+            ".validate": "$id.matches(/^[a-z0-9-]{1,40}$/) && newData.hasChildren(['name','day','time','minutes','places','service'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+            },
+            "day": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 7"
+            },
+            "time": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-2][0-9]:[0-5][0-9]$/)"
+            },
+            "minutes": {
+              ".validate": "newData.isNumber() && newData.val() >= 10 && newData.val() <= 240"
+            },
+            "places": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99"
+            },
+            "service": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+            },
+            "coach": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 40"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "services": {
+          "$id": {
+            ".validate": "newData.hasChildren(['name','line'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+            },
+            "line": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 900"
+            },
+            "know": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 400"
+            },
+            "coach": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 40"
+            },
+            "gets": {
+              "$i": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "questions": {
+          "none": {
+            ".validate": "newData.val() === true"
+          },
+          "$id": {
+            ".validate": "newData.hasChildren(['question', 'answer'])",
+            "question": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 140"
+            },
+            "answer": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 600"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
         }
       }
     },

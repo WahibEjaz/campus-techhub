@@ -214,14 +214,16 @@ export function Settings() {
   const { settings, threshold, saveSettings } = useCampus()
   const [limit, setLimit] = useState(threshold)
   const [domain, setDomain] = useState(settings?.domain ?? '')
+  const [school, setSchool] = useState(settings?.school ?? '')
   const [run, busy] = useAction()
-  const save = event => { event.preventDefault(); run(() => saveSettings({ threshold: Number(limit), domain: domain.trim().replace(/^.*@/, '').toLowerCase() }), 'The settings are saved.') }
+  const save = event => { event.preventDefault(); run(() => saveSettings({ school: school.trim(), threshold: Number(limit), domain: domain.trim().replace(/^.*@/, '').toLowerCase() }), 'The settings are saved.') }
   return (
     <>
       <Head title="Settings">These apply to everyone.</Head>
       <form className="card form" style={{ maxWidth: 620 }} onSubmit={save}>
+        <Field label="Name of the university" maxLength={80} value={school} onChange={event => setSchool(event.target.value)} hint="Shown at the bottom of the first page." />
         <Field label={`Similarity limit: ${limit}%`} type="range" min={10} max={90} step={5} value={limit} onChange={event => setLimit(event.target.value)} hint="A project at or above this limit shows up under Integrity." />
-        <Field label="Email ending for new accounts (optional)" placeholder="university.edu" maxLength={60} pattern="@?[A-Za-z0-9.\-]+\.[A-Za-z]{2,}" value={domain} onChange={event => setDomain(event.target.value)} hint="If you fill this in, only people with this email ending can create an account." />
+        <Field label="Email ending for new accounts (optional)" placeholder="university.edu" maxLength={60} pattern="@?[A-Za-z0-9.\-]+\.[A-Za-z]{2,}" value={domain} onChange={event => setDomain(event.target.value)} hint="If you fill this in, only people with this email ending can join, and they have to click a link in an email first." />
         <div><Button type="submit" disabled={busy}>Save the settings</Button></div>
       </form>
     </>

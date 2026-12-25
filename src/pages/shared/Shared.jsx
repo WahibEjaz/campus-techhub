@@ -182,7 +182,7 @@ export function Person() {
 /* ---- Your account ---- */
 
 export function Account() {
-  const { me, demo, email, saveProfile, changePassword } = useCampus()
+  const { me, demo, email, users, saveProfile, changePassword } = useCampus()
   const [form, setForm] = useState({ name: me.name, about: me.about ?? '', department: me.department, ...(me.role === 'student' && { semester: me.semester, reg: me.reg }) })
   const [skill, setSkill] = useState({ name: '', level: 1 })
   const [pass, setPass] = useState({ now: '', next: '' })
@@ -212,13 +212,14 @@ export function Account() {
             <Field label="About you" as="textarea" maxLength={300} style={{ minHeight: 90 }} value={form.about} onChange={set('about')} />
             <div><Button type="submit" disabled={busy}>Save the profile</Button></div>
           </form>
-          {demo ? <p className="note">The demo has no password. Create an account to get your own.</p> : (
+          {demo ? <p className="note">The demo account has no password.</p> : (
             <form className="card form" onSubmit={event => { event.preventDefault(); run(() => changePassword(pass.now, pass.next), 'Your password is changed.').then(done => done && setPass({ now: '', next: '' })) }}>
               <h2>Password</h2>
               <div className="pair"><Field label="Your password now" type="password" autoComplete="current-password" required value={pass.now} onChange={event => setPass({ ...pass, now: event.target.value })} /><Field label="New password" type="password" autoComplete="new-password" minLength={8} required hint="At least 8 characters" value={pass.next} onChange={event => setPass({ ...pass, next: event.target.value })} /></div>
               <div><Button type="submit" disabled={busy}>Change the password</Button></div>
             </form>
           )}
+          {!list(users).some(user => user.role === 'admin') && <section className="card"><h2>Setting up the portal?</h2><p>There is no admin yet. In the database, change <b>campus / users / {me.id} / role</b> to <b>admin</b>, and this account becomes the first one.</p></section>}
         </div>
         <section className="card">
           <h2>Skills</h2>

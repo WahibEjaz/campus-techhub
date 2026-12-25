@@ -203,8 +203,11 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 1px
 .gate .card { width: min(100%, 440px); padding: 28px; border-radius: 20px; box-shadow: var(--shadow); gap: 20px; }
 .gate .card.wide { width: min(100%, 560px); }
 .gate h1 { font-size: 1.45rem; }
-.or { display: flex; align-items: center; gap: 12px; font-size: 0.875rem; color: var(--soft); }
-.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.demo-account { display: grid; gap: 8px; margin-top: 6px; padding-top: 16px; border-top: 1px solid var(--line); }
+.demo-account b { display: block; color: var(--ink); }
+.demo-account .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.demo-account .btn { padding-inline: 4px; }
+@media (max-width: 440px) { .demo-account .btn svg { display: none; } }
 
 /* ---- Home page ---- */
 .home { background: var(--card); }

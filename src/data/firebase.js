@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import {
   connectAuthEmulator, createUserWithEmailAndPassword, EmailAuthProvider, getAuth, onAuthStateChanged,
-  reauthenticateWithCredential, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updatePassword,
+  reauthenticateWithCredential, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updatePassword,
 } from 'firebase/auth'
 
 // These values are public by design. The rules in database.rules.json protect the data.
@@ -22,6 +22,14 @@ export const createLogin = async (email, password) => (await createUserWithEmail
 export const logOut = () => signOut(auth)
 export const sendReset = email => sendPasswordResetEmail(auth, email)
 
+// Asks again if the person has clicked the link in the email
+export const sendProof = () => sendEmailVerification(auth.currentUser)
+export async function isProven() {
+  await auth.currentUser.reload()
+  await auth.currentUser.getIdToken(true)
+  return auth.currentUser.emailVerified
+}
+
 export async function changePassword(current, next) {
   const user = auth.currentUser
   await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, current))
@@ -39,5 +47,5 @@ const MESSAGES = {
   'auth/network-request-failed': 'There is no connection. Check your internet and try again.',
 }
 export const explain = error => MESSAGES[error?.code] ?? (/permission/i.test(`${error?.code}${error?.message}`)
-  ? 'The portal does not take new entries for this account right now. The demo on the first page is always open.'
+  ? 'The portal does not accept this from your account. Ask an admin.'
   : 'Something went wrong. Try again in a moment.')

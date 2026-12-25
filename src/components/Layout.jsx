@@ -98,8 +98,8 @@ function DemoSwitch() {
   const { demo, enterDemo } = useCampus()
   return (
     <label className="row small" style={{ flexWrap: 'nowrap' }}>
-      <span className="soft demo-word">Demo as</span>
-      <select aria-label="Demo as" value={demo} onChange={event => enterDemo(event.target.value)} style={{ minHeight: 40, padding: '6px 10px', borderRadius: 10, border: '1px solid var(--field)', background: 'var(--card)', fontWeight: 600 }}>
+      <span className="soft demo-word">Demo account</span>
+      <select aria-label="Demo account" value={demo} onChange={event => enterDemo(event.target.value)} style={{ minHeight: 40, padding: '6px 10px', borderRadius: 10, border: '1px solid var(--field)', background: 'var(--card)', fontWeight: 600 }}>
         {Object.entries(ROLE).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
       </select>
     </label>

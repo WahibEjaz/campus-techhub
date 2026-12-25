@@ -1,6 +1,7 @@
 // The data every page uses, and every action that changes it.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import * as login from './firebase'
+import { DEMO } from '../config'
 import { demoTree, onlineTree } from './tree'
 import { DEMO_USERS } from './seed'
 import { compare, fingerprint, pack } from '../lib/similarity'
@@ -10,7 +11,7 @@ const Campus = createContext(null)
 export const useCampus = () => useContext(Campus)
 
 const remember = role => { try { role ? sessionStorage.setItem('campus-demo', role) : sessionStorage.removeItem('campus-demo') } catch { /* private window */ } }
-const remembered = () => { try { return sessionStorage.getItem('campus-demo') } catch { return null } }
+const remembered = () => { if (!DEMO) return null; try { return sessionStorage.getItem('campus-demo') } catch { return null } }
 
 // Keeps a part of the tree up to date. undefined means it is still loading.
 function useLive(tree, path) {
@@ -45,6 +46,7 @@ export function CampusProvider({ children }) {
 
   const tree = demo ? demoTree : account ? onlineTree : null
   const id = demo ? DEMO_USERS[demo] : account?.uid
+  const school = useLive(id ? null : onlineTree, 'settings/school').value // for the first page
   const mine = useLive(tree, id && `users/${id}`)
   const active = mine.value?.status === 'active'
   const open = active ? tree : null
@@ -100,7 +102,7 @@ export function CampusProvider({ children }) {
     }
 
     return {
-      state, demo, tree, account, me, users, contacts, courses, projects, help, settings, threshold, reviews, checks, flagOf, nameOf,
+      state, demo, school, tree, account, me, users, contacts, courses, projects, help, settings, threshold, reviews, checks, flagOf, nameOf,
       email: demo ? 'demo@example.edu' : account?.email,
       notices: list(notices).sort(newest('at')),
 
@@ -114,11 +116,10 @@ export function CampusProvider({ children }) {
       sendReset: login.sendReset,
       changePassword: login.changePassword,
       createLogin: login.createLogin,
-      // Gives the email ending the admins chose when this email does not have it
-      async wrongEnding(email) {
-        const domain = await onlineTree.get('settings/domain')
-        return domain && !email.toLowerCase().endsWith(`@${domain}`) ? domain : null
-      },
+      // The email ending the admins chose. With an ending, people also have to prove that the email is theirs.
+      emailEnding: () => onlineTree.get('settings/domain'),
+      sendProof: login.sendProof,
+      isProven: login.isProven,
       // A teacher waits until an admin says yes
       createProfile(user, { name, role, reg, semester, department }) {
         return onlineTree.update({
@@ -202,7 +203,7 @@ export function CampusProvider({ children }) {
       }),
       saveSettings: changes => update(Object.fromEntries(Object.entries(changes).map(([key, content]) => [`settings/${key}`, content === '' ? null : content]))),
     }
-  }, [tree, id, demo, account, me, state, users, contacts, courses, projects, help, settings, threshold, reviews, checks, notices, flagOf])
+  }, [tree, id, demo, school, account, me, state, users, contacts, courses, projects, help, settings, threshold, reviews, checks, notices, flagOf])
 
   return <Campus.Provider value={value}>{children}</Campus.Provider>
 }
