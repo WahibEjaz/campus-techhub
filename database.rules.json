@@ -620,6 +620,109 @@
           }
         }
       }
+    },
+    "gym": {
+      "members": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['name','plan','since','until'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+          },
+          "plan": {
+            ".validate": "newData.val() === 'day' || newData.val() === 'month' || newData.val() === 'quarter' || newData.val() === 'year'"
+          },
+          "since": {
+            ".validate": "newData.isNumber()"
+          },
+          "until": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 157680000000"
+          },
+          "bookings": {
+            "$date": {
+              ".validate": "$date.matches(/^[0-9]{8}$/)",
+              "$class": {
+                ".validate": "newData.isNumber()"
+              }
+            }
+          },
+          "lifts": {
+            "$id": {
+              ".validate": "newData.hasChildren(['lift','kg','reps','at'])",
+              "lift": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "kg": {
+                ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 500"
+              },
+              "reps": {
+                ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 50"
+              },
+              "at": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "places": {
+        ".read": "auth != null",
+        "$date": {
+          ".validate": "$date.matches(/^[0-9]{8}$/)",
+          "$class": {
+            ".validate": "$class.matches(/^[a-z]{4,12}-[1-7]-[0-9]{4}$/)",
+            "$place": {
+              ".write": "auth != null && root.child('gym/members').hasChild(auth.uid) && (data.exists() ? data.val() === auth.uid && !newData.exists() : newData.val() === auth.uid && root.child('gym/members').child(auth.uid).child('until').val() > now && !root.child('gym/members').child(auth.uid).child('bookings').child($date).hasChild($class))",
+              ".validate": "$place.matches(/^([1-9]|1[0-6])$/)"
+            }
+          }
+        }
+      }
+    },
+    "arcade": {
+      "players": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChild('name')",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 16"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "scores": {
+        "$game": {
+          ".read": true,
+          ".indexOn": "score",
+          ".validate": "$game.matches(/^(drop-four|flip-side|last-stick|fence-off|hidden-fleet|tower-road|lantern-cave|river-raft|summit|caravan|buried|firefly|brick-yard|rock-belt|noodle|lane-dash|paper-plane|mole-patrol|one-liar|safe-cracker|secret-letter|whats-gone|same-print|stolen-cake|double-up|quiet-field|fifteen|all-off|box-room|nine-rooms)$/)",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['name','score','at'])",
+            "name": {
+              ".validate": "newData.val() === newData.parent().parent().parent().parent().child('players').child($uid).child('name').val()"
+            },
+            "score": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+            },
+            "at": {
+              ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
     }
   }
 }
